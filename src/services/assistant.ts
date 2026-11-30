@@ -8,7 +8,18 @@ import { skillGroups } from "@/data/skills";
  * To use a real LLM: replace `askAssistant` with a fetch to your own server route
  * (e.g. app/api/chat/route.ts) that holds the API key. NEVER put keys in frontend code.
  */
-export type ChatMessage = { role: "user" | "assistant"; text: string };
+/** Buttons shown under a reply: jump to a section, open a project, copy a value or open a link. */
+export type ChatAction =
+  | { kind: "section"; label: string; id: string }
+  | { kind: "project"; label: string; id: string }
+  | { kind: "copy"; label: string; value: string }
+  | { kind: "link"; label: string; href: string };
+export type ChatMessage = { role: "user" | "assistant"; text: string; actions?: ChatAction[] };
+export type Reply = { text: string; actions?: ChatAction[] };
+
+const go = (id: string, label: string): ChatAction => ({ kind: "section", id, label });
+const copyEmail = (): ChatAction => ({ kind: "copy", label: "Copy email", value: profile.email });
+const openProject = (p: { id: string; title: string }): ChatAction => ({ kind: "project", id: p.id, label: `Open ${p.title}` });
 
 export const welcome = {
   title: `Get to know ${profile.firstName}’s work.`,
@@ -81,58 +92,68 @@ function smallTalk(q: string, words: string[]): string | null {
   return null;
 }
 
-function localAnswer(raw: string): string {
+function localAnswer(raw: string): Reply {
   const q = raw.toLowerCase().trim();
   const words = q.match(/[a-z']+/g) ?? [];
-  if (isAbusive(words)) return "jana la*de";
+  if (isAbusive(words)) return { text: "jana la*de" };
   const chat = smallTalk(q, words);
-  if (chat) return chat;
+  if (chat) return { text: chat };
   // "hi, what are your skills?" -> greet, then answer
   const hello = word(words.slice(0, 2), ...GREETINGS) ? "Hi! " : "";
+  const r = (text: string, ...actions: ChatAction[]): Reply => ({ text: hello + text, actions });
 
   if (has(q, "where", "location", "based", "city", "live")) {
-    return `${hello}${profile.firstName} is based in ${profile.location}.`;
+    return r(`${profile.firstName} is based in ${profile.location}.`, go("contact", "Get in touch"));
   }
   if (has(q, "current", "currently", "right now", "nowadays", "present")) {
     const c = profile.currentEmployment;
-    return `${hello}${profile.firstName} is currently a ${c.role} at ${c.company} (since ${c.since}).`;
+    return r(`${profile.firstName} is currently a ${c.role} at ${c.company} (since ${c.since}).`, go("experience", "See experience"));
   }
   if (has(q, "resume", "cv")) {
-    return `${hello}There's no résumé download on this site, but you can request one at ${profile.email}.`;
+    return r(`There's no résumé download on this site, but you can request one at ${profile.email}.`, copyEmail(), { kind: "link", label: "Email now", href: `mailto:${profile.email}?subject=${encodeURIComponent("Résumé request")}` });
   }
   if (has(q, "available", "availability", "open to", "freelance", "hiring", "opportunit")) {
-    return `${hello}For roles, freelance work or collaborations, the best way is to email ${profile.email} or use the contact form on this page.`;
+    return r(`For roles, freelance work or collaborations, the best way is to email ${profile.email} or use the contact form on this page.`, go("contact", "Open contact form"), copyEmail());
   }
   if (has(q, "skill", "stack", "tech", "tool", "language", "know")) {
-    return hello + skillGroups.map((g) => `${g.title}: ${g.skills.map((s) => s.name).join(", ")}`).join("\n");
+    return r(skillGroups.map((g) => `${g.title}: ${g.skills.map((s) => s.name).join(", ")}`).join("\n"), go("skills", "Go to Skills"));
   }
   if (has(q, "project", "built", "build", "portfolio", "work on")) {
     const hit = projects.find((p) => q.includes(p.title.toLowerCase()) || q.includes(p.id));
-    if (hit) return `${hello}${hit.title} — ${hit.tagline} Stack: ${hit.stack.join(", ")}. Open its folder on the page for the full case study.`;
-    return `${hello}Featured projects: ${projects.map((p) => p.title).join(", ")}. Ask about any of them by name.`;
+    if (hit) {
+      const links: ChatAction[] = [];
+      if (hit.links.demo) links.push({ kind: "link", label: "Live demo", href: hit.links.demo });
+      if (hit.links.github) links.push({ kind: "link", label: "GitHub", href: hit.links.github });
+      return r(`${hit.title} — ${hit.tagline} Stack: ${hit.stack.join(", ")}.`, openProject(hit), ...links);
+    }
+    return r(`Featured projects: ${projects.map((p) => p.title).join(", ")}. Ask about any of them by name, or open one below.`, ...projects.map(openProject), go("projects", "Go to Projects"));
   }
   if (has(q, "experience", "job", "career", "worked", "work history", "employ", "role", "company")) {
-    return hello + milestones.filter((m) => m.type === "work").map((m) => `${m.range}: ${m.title} at ${m.org}`).join("\n");
+    return r(milestones.filter((m) => m.type === "work").map((m) => `${m.range}: ${m.title} at ${m.org}`).join("\n"), go("experience", "Go to Experience"));
   }
   if (has(q, "educat", "study", "degree", "universit", "school", "qualif", "cgpa", "marks")) {
-    return hello + profile.education.map((e) => `${e.range}: ${e.qualification}, ${e.institution} (${e.note})`).join("\n");
+    return r(profile.education.map((e) => `${e.range}: ${e.qualification}, ${e.institution} (${e.note})`).join("\n"), go("about", "Go to About"));
   }
   if (has(q, "achiev", "dsa", "leetcode", "hackathon", "certif")) {
-    return hello + profile.highlights.join("\n");
+    return r(profile.highlights.join("\n"), go("skills", "Go to Skills"));
   }
   if (has(q, "contact", "email", "reach", "touch", "hire", "linkedin", "github", "instagram")) {
-    return `${hello}Email: ${profile.email}\nGitHub: ${profile.githubUrl}\nLinkedIn: ${profile.socials[0].href}\nOr use the contact form further down the page.`;
+    return r(
+      `Email: ${profile.email}\nGitHub: ${profile.githubUrl}\nLinkedIn: ${profile.socials[0].href}\nOr use the contact form further down the page.`,
+      go("contact", "Open contact form"), copyEmail(),
+      { kind: "link", label: "LinkedIn", href: profile.socials[0].href }, { kind: "link", label: "GitHub", href: profile.githubUrl },
+    );
   }
   if (has(q, "who", "about", "yourself", "intro", "tell me")) {
-    return `${hello}${profile.name} is a ${profile.designation}. ${profile.summary}`;
+    return r(`${profile.name} is a ${profile.designation}. ${profile.summary}`, go("about", "Go to About"), go("projects", "See projects"));
   }
-  return pick([
+  return { text: pick([
     `Hmm, I'm not sure about that one. I can only answer from this portfolio: ${topics}.`,
     `I don't have that on this site, sorry! Try asking about ${profile.firstName}'s ${topics}.`,
-  ]);
+  ]) };
 }
 
-export async function askAssistant(question: string, _history: ChatMessage[] = []): Promise<string> {
+export async function askAssistant(question: string, _history: ChatMessage[] = []): Promise<Reply> {
   await new Promise((r) => setTimeout(r, 650 + Math.random() * 550)); // "thinking" time before the reply streams in; swap for a network call later
   return localAnswer(question);
 }

@@ -1,9 +1,29 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
-import { MessageCircle, X, Send } from "lucide-react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { MessageCircle, X, Send, ArrowRight, ArrowUpRight, Copy, Check, FolderOpen } from "lucide-react";
+import { scrollToTarget } from "@/lib/scroll";
 import { gsap } from "@/lib/gsap";
 import { profile } from "@/data/profile";
-import { askAssistant, welcome, type ChatMessage } from "@/services/assistant";
+import { askAssistant, welcome, type ChatAction, type ChatMessage } from "@/services/assistant";
+
+/** Event the projects section listens for, so a chat button can open a case study. */
+export const OPEN_PROJECT_EVENT = "portfolio:open-project";
+
+const LINK = /(https?:\/\/[^\s]*[^\s.,;:!?)]|[\w.+-]+@[\w-]+(?:\.[\w-]+)+)/g;
+/** Turn e-mail addresses and URLs inside a reply into real links. */
+function linkify(text: string): ReactNode {
+  const parts = text.split(LINK);
+  if (parts.length === 1) return text;
+  return parts.map((part, i) => {
+    if (i % 2 === 0) return part;
+    const mail = !part.startsWith("http");
+    return (
+      <a key={i} href={mail ? `mailto:${part}` : part} {...(mail ? {} : { target: "_blank", rel: "noreferrer" })} className="chat-link">
+        {mail ? part : part.replace(/^https?:\/\/(www\.)?/, "")}
+      </a>
+    );
+  });
+}
 
 export default function AIAssistant() {
   const [open, setOpen] = useState(false);
@@ -80,10 +100,28 @@ export default function AIAssistant() {
     setBusy(true);
     const a = await askAssistant(t, next);
     setShown(0);
-    setMsgs([...next, { role: "assistant", text: a }]);
-    await stream(a);
+    setMsgs([...next, { role: "assistant", text: a.text, actions: a.actions }]);
+    await stream(a.text);
     setBusy(false);
   };
+
+  const [copied, setCopied] = useState<string | null>(null);
+  const act = (a: ChatAction) => {
+    if (a.kind === "copy") {
+      navigator.clipboard?.writeText(a.value).then(() => { setCopied(a.value); setTimeout(() => setCopied(null), 1600); });
+      return;
+    }
+    setOpen(false);
+    // let the panel start closing before the page moves underneath it
+    setTimeout(() => {
+      if (a.kind === "section") scrollToTarget(`#${a.id}`);
+      else if (a.kind === "project") window.dispatchEvent(new CustomEvent(OPEN_PROJECT_EVENT, { detail: a.id }));
+    }, 250);
+  };
+  const actionIcon = (a: ChatAction) =>
+    a.kind === "copy" ? (copied === a.value ? <Check size={13} /> : <Copy size={13} />)
+    : a.kind === "project" ? <FolderOpen size={13} />
+    : a.kind === "link" ? <ArrowUpRight size={13} /> : <ArrowRight size={13} />;
 
   return (
     <>
@@ -115,8 +153,19 @@ export default function AIAssistant() {
                 {m.role === "user" ? <div className="chat-user">{m.text}</div> : (
                   <div className="chat-assistant">
                     <span className="chat-speaker">{profile.firstName}&apos;s Assistant</span>
-                    {live ? tokens.slice(0, shown!).map((t, k) => (/^\s+$/.test(t) ? t : <span key={k} className="chat-token">{t}</span>)) : m.text}
+                    {live ? tokens.slice(0, shown!).map((t, k) => (/^\s+$/.test(t) ? t : <span key={k} className="chat-token">{linkify(t)}</span>)) : linkify(m.text)}
                     {live && <span className="chat-stream-caret" aria-hidden />}
+                    {!live && !!m.actions?.length && (
+                      <div className="chat-actions">
+                        {m.actions.map((a) => a.kind === "link" ? (
+                          <a key={a.label} href={a.href} {...(a.href.startsWith("mailto:") ? {} : { target: "_blank", rel: "noreferrer" })}>{a.label}{actionIcon(a)}</a>
+                        ) : (
+                          <button key={a.label} type="button" onClick={() => act(a)}>
+                            {a.kind === "copy" && copied === a.value ? "Copied!" : a.label}{actionIcon(a)}
+                          </button>
+                        ))}
+                      </div>
+                    )}
                   </div>
                 )}
               </div>
