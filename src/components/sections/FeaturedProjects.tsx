@@ -7,6 +7,7 @@ import AnimatedText from "@/components/ui/AnimatedText";
 import { reveal, revealChildren } from "@/components/ui/Reveal";
 import ProjectFolder from "@/components/interactive/ProjectFolder";
 import dynamic from "next/dynamic";
+import { OPEN_PROJECT_EVENT } from "@/components/interactive/AIAssistant";
 
 // Case-study panel code is only fetched when a folder is opened.
 const ProjectPanel = dynamic(() => import("@/components/interactive/ProjectPanel"), { ssr: false });
@@ -34,6 +35,15 @@ export default function FeaturedProjects() {
     const card = el.firstElementChild as HTMLElement | null;
     el.scrollBy({ left: dir * ((card?.offsetWidth ?? el.clientWidth) + 20), behavior: "smooth" });
   };
+  // "Open <project>" buttons in the Ask AI chat
+  useEffect(() => {
+    const onOpen = (e: Event) => {
+      const p = projects.find((x) => x.id === (e as CustomEvent<string>).detail);
+      if (p) setSel(p);
+    };
+    window.addEventListener(OPEN_PROJECT_EVENT, onOpen);
+    return () => window.removeEventListener(OPEN_PROJECT_EVENT, onOpen);
+  }, []);
   const toggle = (p: Project) => setSel((cur) => (cur?.id === p.id ? null : p));
 
   return (
