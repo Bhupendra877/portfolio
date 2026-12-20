@@ -6,12 +6,11 @@ export const profile = {
   firstName: "Bhupendra", // giant footer watermark
   initials: "BS",
   designation: "Software Development Engineer & Full-Stack Developer",
-  designationLines: ["Software Development Engineer", "& Full-Stack (MERN) Developer."],
-  heroLabel: "MERN & FULL-STACK DEVELOPMENT",
+  designationLines: ["Software Development Engineer", "& Full-Stack Developer."],
   summary:
-    "Computer Science graduate and Software Development Engineer building scalable, user-centric web applications with the MERN stack — RESTful APIs, authentication, database design and third-party integrations.",
+    "B.Tech CSE graduate (2026) and Software Development Engineer building full-stack web applications with Next.js, TypeScript and the MERN stack — RESTful APIs, authentication, role-based access and responsive UI.",
   /** Short intro shown beside the portrait. Wrap words in ** ** to bold them. */
-  lead: "I build **MERN-stack applications** and **REST APIs**, turning ideas into reliable products.",
+  lead: "I build **full-stack applications** with **Next.js**, **TypeScript** and the **MERN stack**, turning ideas into reliable products.",
   siteUrl: "https://example.com", // TODO: set to your deployed URL
   portrait: "/portraits/portrait-2-760.webp",
   portraitAlt: "Portrait of Bhupendra Singh, smiling in a black shirt with arms crossed",

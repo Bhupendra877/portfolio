@@ -32,7 +32,8 @@
 /* ---------- Projects ---------- */
 .projects-section { padding-top: 90px; padding-bottom: var(--section-space); }
 .projects-intro { max-width: 480px; margin: 20px 0 32px; color: var(--ink-soft); font-size: 17px; line-height: 1.6; }
-.project-folder-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px; padding-top: 24px; margin: 0; list-style: none; }
+.project-folder-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 28px; padding-top: 24px; margin: 0; list-style: none; }
+@media (min-width: 901px) and (max-width: 1199px) { .project-folder-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .project-folder { display: block; width: 100%; padding: 0; text-align: left; color: var(--ink); background: none; border: 0; border-radius: 16px; }
 .project-folder:focus-visible { outline: 2px solid var(--ink); outline-offset: 8px; }
 .folder-scene { position: relative; display: block; height: 260px; perspective: 900px; transform: rotateY(var(--folder-lean, 0deg)); transition: transform .25s var(--ease); }
