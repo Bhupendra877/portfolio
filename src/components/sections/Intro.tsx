@@ -168,7 +168,6 @@ export default function Intro() {
 
         <div className="hero-footer wrap">
           <p data-meta className="hero-year" suppressHydrationWarning>©{new Date().getFullYear()}</p>
-          <p data-meta className="hero-focus">{`{{ /${profile.heroLabel} `}<span className="caret" aria-hidden />{` }}`}</p>
         </div>
       </div>
 

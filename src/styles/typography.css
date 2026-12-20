@@ -31,8 +31,6 @@
 .hero-code-close { width: calc(clamp(40px, 7vw, 104px) * 1.125); left: calc(100% + clamp(8px, 1.2vw, 18px)); }
 .hero-footer { position: absolute; z-index: 4; left: 0; right: 0; bottom: 28px; display: flex; justify-content: space-between; align-items: end; }
 .hero-year { margin: 0; font-size: clamp(40px, 6.8svh, 68px); font-weight: 600; letter-spacing: -.02em; line-height: 1; }
-.hero-focus { margin: 0; padding-bottom: 5px; text-align: right; font-size: clamp(18px, 1.55vw, 24px); font-weight: 500; line-height: 1.3; }
-.hero-focus .caret { display: inline-block; width: 1px; height: 1em; margin-left: 2px; background: currentColor; vertical-align: -.12em; animation: blink 1s steps(2) infinite; }
 @keyframes blink { 50% { opacity: 0; } }
 .hero-portrait-link {
   position: absolute; z-index: 1; left: calc(50% - var(--hero-image-width) / 2); bottom: var(--hero-image-bottom);
@@ -90,7 +88,6 @@
 }
 @media (max-width: 640px) {
   .hero { --hero-image-bottom: 96px; }
-  .hero-focus { max-width: 52vw; font-size: 14px; }
   .hero-year { font-size: 34px; }
 }
 
